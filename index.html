@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="description" content="Flashcards offline-first com repetição espaçada SM-2 e calibração de pontos fracos para leis e concursos." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lei Cards" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>Lei Flashcards</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== SHELL PRINCIPAL (3 ABAS) ==================== -->
+    <div id="mainShell" class="main-shell">
+      <header class="app-bar">
+        <div class="app-bar-title-group">
+          <h1 id="topBarTitle" class="app-bar-title">Lei Flashcards</h1>
+          <span id="offlineBadge" class="offline-pill" hidden>Offline</span>
+        </div>
+        <div id="topBarActions" class="app-bar-actions">
+          <button id="btnResetStatsTop" class="icon-btn" type="button" title="Resetar porcentagens de acerto" aria-label="Resetar porcentagens de acerto">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button id="btnNewCardTop" class="icon-btn" type="button" title="Novo Flashcard" aria-label="Novo Flashcard">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="tab-content-wrap">
+        <!-- ABA 1: ESTUDAR -->
+        <section id="tab-estudar" class="tab-panel active" aria-label="Estudar">
+          <div id="materiaChips" class="chips-bar" role="tablist" aria-label="Filtrar por matéria"></div>
+
+          <div class="card hero-card">
+            <div class="hero-header">
+              <span id="heroMateriaLabel" class="hero-materia">Todas as Matérias</span>
+              <span id="heroTodayPill" class="pill-muted">Hoje: 0 rev.</span>
+            </div>
+
+            <div class="hero-counter-row">
+              <span id="heroDueCount" class="hero-big-number">0</span>
+              <span id="heroDueLabel" class="hero-due-label">cards prontos hoje</span>
+            </div>
+
+            <div class="mini-stats-row">
+              <span class="mini-pill"><span class="dot dot-blue"></span><span id="statNewDue">0 novos</span></span>
+              <span class="mini-pill"><span class="dot dot-green"></span><span id="statRevDue">0 revisões</span></span>
+              <span class="mini-pill"><span class="dot dot-muted"></span><span id="statTotalDb">0 no banco</span></span>
+              <span id="statOverallAccuracyPill" class="mini-pill" hidden><span class="dot dot-green" id="statOverallDot"></span><span id="statOverallAccuracy">0% acerto</span></span>
+            </div>
+
+            <div id="heroEmptyActions" class="stack-gap" hidden>
+              <p class="muted-copy">
+                Seu banco local está vazio. Importe um JSON de leis ou carregue 6 cards de exemplo para testar agora.
+              </p>
+              <button id="btnGoImport" class="btn btn-primary btn-tall" type="button">
+                Importar Flashcards (.json)
+              </button>
+              <button id="btnLoadSample" class="btn btn-outline btn-tall" type="button">
+                Carregar 6 Cards de Exemplo
+              </button>
+            </div>
+
+            <div id="heroStudyActions" class="stack-gap">
+              <button id="btnStartSmart" class="btn btn-primary btn-tall" type="button">
+                Estudar Fila Inteligente
+              </button>
+              <button id="btnStartWeak" class="btn btn-danger-outline btn-tall" type="button">
+                Treinar Pontos Fracos (0)
+              </button>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <div class="section-heading">
+              <span class="section-icon warn-text">▲</span>
+              <div>
+                <h2>Atenção Redobrada</h2>
+                <p class="section-sub">Top 3 assuntos com maior percentual de erro</p>
+              </div>
+            </div>
+            <div id="weakTopicsList" class="stack-gap-sm"></div>
+          </div>
+        </section>
+
+        <!-- ABA 2: BARALHOS E ESTATÍSTICAS -->
+        <section id="tab-baralhos" class="tab-panel" aria-label="Baralhos e Estatísticas">
+          <div class="search-row">
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="searchInput" type="search" placeholder="Buscar em frente, verso, artigo ou assunto..." autocomplete="off" />
+              <button id="btnClearSearch" class="clear-search-btn" type="button" hidden aria-label="Limpar busca">✕</button>
+            </div>
+          </div>
+
+          <!-- Barra de resumo geral + ação rápida de resetar porcentagens -->
+          <div id="decksSummaryCard" class="card stats-summary-card">
+            <div class="stats-summary-left">
+              <span class="stats-summary-label">Aproveitamento Geral</span>
+              <div class="stats-summary-values">
+                <strong id="decksOverallAccuracy">—</strong>
+                <span id="decksOverallDetails" class="muted-small">Sem revisões ainda</span>
+              </div>
+            </div>
+            <button id="btnOpenResetStats" class="btn btn-warn-outline btn-compact" type="button">
+              Resetar %
+            </button>
+          </div>
+
+          <div id="decksContainer" class="stack-gap-sm"></div>
+        </section>
+
+        <!-- ABA 3: IMPORTAR E BACKUP -->
+        <section id="tab-importar" class="tab-panel" aria-label="Importar e Backup">
+          <div id="importFeedbackBanner" class="status-banner" hidden>
+            <span id="importFeedbackText"></span>
+            <button id="btnCloseFeedback" class="icon-btn-sm" type="button" aria-label="Fechar aviso">✕</button>
+          </div>
+
+          <div class="card section-card">
+            <div class="card-title-row">
+              <h2>Importação Rápida (JSON)</h2>
+            </div>
+            <p class="muted-copy">
+              Cole uma lista JSON de flashcards (obrigatórios: <code>materia</code>, <code>assunto</code>, <code>tipo</code>, <code>frente</code>, <code>verso</code>; opcional: <code>artigo</code>).
+            </p>
+
+            <div class="inline-actions">
+              <button id="btnPasteJson" class="btn btn-outline btn-compact" type="button">Colar da Área de Transferência</button>
+              <button id="btnClearJson" class="btn btn-outline btn-compact" type="button">Limpar</button>
+              <button id="btnSampleJson" class="btn btn-ghost btn-compact" type="button">Inserir Exemplo</button>
+            </div>
+
+            <textarea
+              id="jsonImportInput"
+              class="code-textarea"
+              rows="8"
+              spellcheck="false"
+              placeholder='[
+  {
+    "materia": "Direito Penal",
+    "assunto": "Aplicação da Lei Penal",
+    "tipo": "cloze",
+    "frente": "A lei posterior, que de qualquer modo favorecer o agente, {{aplica-se aos fatos anteriores}}, ainda que decididos por sentença condenatória transitada em julgado.",
+    "verso": "Retroatividade da lei penal mais benéfica (novatio legis in mellius).",
+    "artigo": "Art. 2º, parágrafo único, CP"
+  }
+]'
+            ></textarea>
+
+            <div class="stack-gap-sm">
+              <button id="btnImportJson" class="btn btn-primary btn-tall" type="button">
+                Importar Cards
+              </button>
+              <button id="btnImportFile" class="btn btn-outline btn-tall" type="button">
+                Selecionar Arquivo .json
+              </button>
+              <input id="fileImportInput" type="file" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="card section-card">
+            <div class="card-title-row">
+              <h2>Backup Completo (.json)</h2>
+            </div>
+            <p id="backupDescription" class="muted-copy">
+              Exporta todos os cards incluindo intervalo, repetições, fator de facilidade, próxima revisão, erros e histórico — 100% compatível com o app Android.
+            </p>
+            <div class="stack-gap-sm">
+              <button id="btnExportBackup" class="btn btn-success btn-tall" type="button">
+                Exportar Backup Completo (.json)
+              </button>
+              <button id="btnRestoreBackup" class="btn btn-warn-outline btn-tall" type="button">
+                Restaurar Backup (.json)
+              </button>
+              <input id="fileRestoreInput" type="file" accept=".json,application/json" hidden />
+            </div>
+          </div>
+
+          <div class="card section-card tip-card">
+            <div class="card-title-row">
+              <h2>Dica para iPhone (iOS)</h2>
+            </div>
+            <p class="muted-copy">
+              No Safari, toque em <strong>Compartilhar → Adicionar à Tela de Início</strong> para usar em tela cheia e 100% offline. Salve um backup <code>.json</code> no iCloud Drive de tempos em tempos para manter seu histórico protegido.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <!-- BARRA DE NAVEGAÇÃO INFERIOR (3 ABAS - ZONA DO POLEGAR) -->
+      <nav class="bottom-nav" aria-label="Navegação principal">
+        <button class="nav-item active" data-tab="estudar" type="button">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+          <span>Estudar</span>
+        </button>
+        <button class="nav-item" data-tab="baralhos" type="button">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 12 12 17 22 12" />
+            <polyline points="2 17 12 22 22 17" />
+          </svg>
+          <span>Baralhos</span>
+        </button>
+        <button class="nav-item" data-tab="importar" type="button">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Importar</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== TELA: CARDS DO ASSUNTO ==================== -->
+    <div id="topicView" class="overlay-screen" hidden>
+      <header class="app-bar">
+        <button id="btnTopicBack" class="icon-btn" type="button" aria-label="Voltar">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <div class="app-bar-stacked">
+          <h2 id="topicViewTitle" class="app-bar-title-sm">Assunto</h2>
+          <span id="topicViewSubtitle" class="app-bar-subtitle">Matéria</span>
+        </div>
+        <div class="app-bar-actions">
+          <button id="btnTopicResetStats" class="icon-btn" type="button" title="Resetar porcentagens deste assunto" aria-label="Resetar porcentagens deste assunto">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </button>
+          <button id="btnTopicAddCard" class="icon-btn" type="button" title="Adicionar card" aria-label="Adicionar card">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="overlay-scroll">
+        <div class="card topic-header-card">
+          <div class="topic-header-info">
+            <strong id="topicCardCount">0 flashcards</strong>
+            <div id="topicRateBadgeWrap"></div>
+          </div>
+          <button id="btnTopicStudy" class="btn btn-primary btn-compact" type="button">Estudar</button>
+        </div>
+        <div id="topicCardsList" class="stack-gap-sm"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TELA: SESSÃO DE ESTUDO ==================== -->
+    <div id="sessionView" class="overlay-screen session-screen" hidden>
+      <header class="app-bar">
+        <button id="btnSessionClose" class="icon-btn" type="button" aria-label="Fechar sessão">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <div class="app-bar-stacked">
+          <h2 id="sessionTitle" class="app-bar-title-sm">Fila Inteligente</h2>
+          <span id="sessionCounter" class="app-bar-subtitle">1 / 10</span>
+        </div>
+        <div id="sessionCardActions" class="app-bar-actions">
+          <button id="btnSessionEdit" class="icon-btn" type="button" title="Editar card atual" aria-label="Editar card atual">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+          <button id="btnSessionDelete" class="icon-btn" type="button" title="Excluir card atual" aria-label="Excluir card atual">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="progress-track">
+        <div id="sessionProgressFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+
+      <!-- Corpo ativo do estudo -->
+      <div id="sessionActiveBody" class="session-body">
+        <div id="sessionBadges" class="session-badges"></div>
+
+        <div id="flashcardStage" class="flashcard-stage" role="button" tabindex="0" aria-label="Toque para virar o flashcard">
+          <div class="flashcard-inner">
+            <div class="flashcard-type-row">
+              <span id="cardStateLabel" class="card-kicker">COMPLETE A LACUNA</span>
+              <span class="card-flip-hint">Toque para virar</span>
+            </div>
+            <div id="cardFrontContent" class="card-front-text"></div>
+
+            <div id="cardBackSection" class="card-back-section" hidden>
+              <hr class="card-divider" />
+              <span id="cardBackKicker" class="card-kicker kicker-green">EXPLICAÇÃO / PEGADINHA</span>
+              <div id="cardBackContent" class="card-back-text"></div>
+              <div id="cardArtigoBox" class="card-artigo-box" hidden>
+                <span class="artigo-icon">§</span>
+                <span id="cardArtigoText"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zona do Polegar (Terço Inferior) -->
+        <div class="thumb-controls">
+          <div id="revealControlWrap">
+            <p class="thumb-hint">Toque no card ou no botão abaixo para revelar</p>
+            <button id="btnShowAnswer" class="btn btn-primary btn-reveal" type="button">
+              Mostrar Resposta
+            </button>
+          </div>
+
+          <div id="ratingControlsWrap" class="rating-grid" hidden>
+            <div class="rating-col">
+              <span id="intLabel1" class="rating-interval text-errei">Hoje</span>
+              <button class="rating-btn rating-errei" data-nota="1" type="button">Errei</button>
+            </div>
+            <div class="rating-col">
+              <span id="intLabel2" class="rating-interval text-dificil">1d</span>
+              <button class="rating-btn rating-dificil" data-nota="2" type="button">Difícil</button>
+            </div>
+            <div class="rating-col">
+              <span id="intLabel3" class="rating-interval text-bom">1d</span>
+              <button class="rating-btn rating-bom" data-nota="3" type="button">Bom</button>
+            </div>
+            <div class="rating-col">
+              <span id="intLabel4" class="rating-interval text-facil">4d</span>
+              <button class="rating-btn rating-facil" data-nota="4" type="button">Fácil</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo de conclusão da sessão -->
+      <div id="sessionCompleteBody" class="session-complete" hidden>
+        <div class="complete-icon">✓</div>
+        <h2>Sessão Concluída!</h2>
+        <p id="sessionCompleteSummary" class="muted-copy"></p>
+        <div class="card complete-grid">
+          <div class="complete-stat">
+            <strong id="sumErrei" class="text-errei">0</strong>
+            <span>Errei</span>
+          </div>
+          <div class="complete-stat">
+            <strong id="sumDificil" class="text-dificil">0</strong>
+            <span>Difícil</span>
+          </div>
+          <div class="complete-stat">
+            <strong id="sumBom" class="text-bom">0</strong>
+            <span>Bom</span>
+          </div>
+          <div class="complete-stat">
+            <strong id="sumFacil" class="text-facil">0</strong>
+            <span>Fácil</span>
+          </div>
+        </div>
+        <button id="btnSessionDone" class="btn btn-primary btn-tall" type="button">
+          Voltar ao Painel
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CRIAR / EDITAR CARD ==================== -->
+    <div id="cardEditorModal" class="modal-backdrop" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+        <div class="sheet-handle"></div>
+        <h3 id="editorModalTitle">Novo Flashcard</h3>
+        <form id="cardEditorForm" class="stack-gap-sm">
+          <div class="segmented-control" role="radiogroup" aria-label="Tipo de flashcard">
+            <button type="button" class="seg-btn active" data-type="cloze">Omissão (Cloze)</button>
+            <button type="button" class="seg-btn" data-type="qa">Pergunta / Resp.</button>
+          </div>
+
+          <label class="field-label">
+            <span>Matéria *</span>
+            <input id="editMateria" type="text" required placeholder="Ex: Direito Processual Penal" />
+          </label>
+          <label class="field-label">
+            <span>Assunto *</span>
+            <input id="editAssunto" type="text" required placeholder="Ex: Inquérito Policial - Prazos" />
+          </label>
+          <label class="field-label">
+            <span>Artigo / Referência (opcional)</span>
+            <input id="editArtigo" type="text" placeholder="Ex: Art. 10, caput, CPP" />
+          </label>
+          <label class="field-label">
+            <span id="editFrenteLabel">Frente (use {{...}} para ocultar) *</span>
+            <textarea id="editFrente" rows="4" required placeholder="O inquérito deverá terminar no prazo de {{10 dias}}..."></textarea>
+          </label>
+          <div id="clozeHelperRow">
+            <button id="btnWrapCloze" class="btn btn-ghost btn-compact" type="button">
+              Envolver seleção com {{...}}
+            </button>
+          </div>
+          <label class="field-label">
+            <span id="editVersoLabel">Verso (Explicação / Pegadinha) *</span>
+            <textarea id="editVerso" rows="3" required></textarea>
+          </label>
+
+          <p id="editorFormError" class="form-error" hidden></p>
+
+          <div class="modal-actions">
+            <button id="btnCancelEditor" class="btn btn-outline" type="button">Cancelar</button>
+            <button id="btnSaveEditor" class="btn btn-primary" type="submit">Salvar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: RESETAR PORCENTAGENS ==================== -->
+    <div id="resetStatsModal" class="modal-backdrop" hidden>
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="resetStatsTitle">
+        <div class="sheet-handle"></div>
+        <h3 id="resetStatsTitle">Resetar Porcentagens de Acerto</h3>
+        <p class="muted-copy">
+          Escolha se deseja zerar o desempenho de forma geral, de uma matéria inteira ou de um assunto específico.
+        </p>
+
+        <div class="stack-gap-sm">
+          <div class="segmented-control segmented-3" role="radiogroup" aria-label="Escopo do reset">
+            <button type="button" class="seg-btn active" data-reset-scope="all">Geral</button>
+            <button type="button" class="seg-btn" data-reset-scope="materia">Matéria</button>
+            <button type="button" class="seg-btn" data-reset-scope="assunto">Assunto</button>
+          </div>
+
+          <label id="resetMateriaWrap" class="field-label" hidden>
+            <span>Selecionar Matéria</span>
+            <select id="resetMateriaSelect"></select>
+          </label>
+
+          <label id="resetAssuntoWrap" class="field-label" hidden>
+            <span>Selecionar Assunto</span>
+            <select id="resetAssuntoSelect"></select>
+          </label>
+
+          <div class="reset-mode-box">
+            <label class="radio-option">
+              <input type="radio" name="resetMode" value="stats_only" checked />
+              <div>
+                <strong>Apenas zerar porcentagens (Recomendado)</strong>
+                <span>Zera acertos, erros e histórico, mantendo as datas de revisão do SM-2.</span>
+              </div>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="resetMode" value="full_sm2" />
+              <div>
+                <strong>Zerar porcentagens + reiniciar agenda SM-2</strong>
+                <span>Além das porcentagens, reinicia intervalos, facilidade (2.5) e coloca os cards para estudo hoje.</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="resetPreviewBox" class="reset-preview-box"></div>
+
+          <div class="modal-actions">
+            <button id="btnCancelResetStats" class="btn btn-outline" type="button">Cancelar</button>
+            <button id="btnConfirmResetStats" class="btn btn-danger" type="button">Confirmar Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: RESTAURAR BACKUP ==================== -->
+    <div id="restoreModal" class="modal-backdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="restoreModalTitle">
+        <h3 id="restoreModalTitle">Restaurar Backup</h3>
+        <p id="restoreModalText" class="muted-copy"></p>
+        <div class="modal-actions-vertical">
+          <button id="btnRestoreMerge" class="btn btn-primary" type="button">Mesclar com cards existentes</button>
+          <button id="btnRestoreReplace" class="btn btn-danger" type="button">Substituir banco atual</button>
+          <button id="btnRestoreCancel" class="btn btn-outline" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRMAÇÃO ==================== -->
+    <div id="confirmModal" class="modal-backdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <h3 id="confirmTitle">Confirmar ação</h3>
+        <p id="confirmMessage" class="muted-copy"></p>
+        <div class="modal-actions">
+          <button id="btnConfirmCancel" class="btn btn-outline" type="button">Cancelar</button>
+          <button id="btnConfirmOk" class="btn btn-danger" type="button">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
