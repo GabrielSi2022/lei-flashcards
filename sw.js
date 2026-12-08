@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lei-flashcards-pwa-v1';
+const CACHE_NAME = 'lei-flashcards-pwa-v2';
 
 const PRECACHE_ASSETS = [
   './',
